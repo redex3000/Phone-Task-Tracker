@@ -208,10 +208,18 @@ header {
 }
 .done-card {
   background: var(--panel); border-left: 3px solid var(--muted);
-  margin-bottom: 5px; padding: 8px 12px; opacity: 0.55;
+  margin-bottom: 5px; padding: 8px 12px; opacity: 0.65;
 }
-.done-name { font-size: 13px; text-decoration: line-through; color: var(--dim); }
+.done-top { display: flex; align-items: flex-start; gap: 8px; }
+.done-name { flex: 1; font-size: 13px; text-decoration: line-through; color: var(--dim); word-break: break-word; }
 .done-time { font-size: 9px; color: #334; margin-top: 3px; }
+.restore-btn {
+  background: none; border: 1px solid var(--dim); color: var(--dim);
+  font-family: 'Share Tech Mono', monospace; font-size: 11px;
+  padding: 2px 7px; cursor: pointer; flex-shrink: 0;
+  transition: all .15s;
+}
+.restore-btn:active { border-color: var(--border); color: var(--border); }
 
 /* ── FAB ────────────────────────────────────────────── */
 .fab {
@@ -551,8 +559,14 @@ function renderCompleted() {
   }
   list.innerHTML = [...completed].reverse().map(t => `
     <div class="done-card">
-      <div class="done-name">${escHtml(t.name)}</div>
-      <div class="done-time">${t.completedAt || ''} · ${t.category} · ${t.priority}</div>
+      <div class="done-top">
+        <div class="done-name">${escHtml(t.name)}</div>
+        <div class="task-actions">
+          <button class="restore-btn" onclick="restoreTask(${t.id})" title="Move back to Active">↩ RESTORE</button>
+          <button class="task-btn del" onclick="deleteCompleted(${t.id})" title="Delete permanently">DEL</button>
+        </div>
+      </div>
+      <div class="done-time">${t.completedAt || ''} · ${t.category} · ${priChar(t.priority)} ${t.priority}</div>
     </div>
   `).join('');
 }
@@ -588,6 +602,29 @@ function clearCompleted() {
   save();
   renderCompleted();
   updateProgress();
+}
+
+function restoreTask(id) {
+  const idx = completed.findIndex(t => t.id === id);
+  if (idx === -1) return;
+  const task = completed.splice(idx, 1)[0];
+  delete task.completedAt;
+  tasks.push(task);
+  save();
+  renderCompleted();
+  renderTasks();
+  beep('add');
+  setStatus('↩ TASK RESTORED: ' + task.name.slice(0,30));
+}
+
+function deleteCompleted(id) {
+  if (!confirm('Permanently delete this task?')) return;
+  completed = completed.filter(t => t.id !== id);
+  save();
+  renderCompleted();
+  updateProgress();
+  beep('del');
+  setStatus('✕ TASK DELETED');
 }
 
 // ── Modal ──────────────────────────────────────────────────────────────────
